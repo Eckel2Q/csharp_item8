@@ -23,6 +23,7 @@ public class Position : MonoBehaviour, Manager.FocusManager.IHighlightable
     private Color positionColor; // The color when not focused on
 
     private PlayerPiece occupiedPiece;  // The PlayerPiece placed in this position
+    public GooData gooPile = new GooData();
 
 /*********************************
 AWAKE / START / UPDATE / INITIALIZE
@@ -50,6 +51,15 @@ AWAKE / START / UPDATE / INITIALIZE
       transform.localScale = new Vector3(1f, 1f, 1f);
       spriteRenderer.color = positionColor;
     }
+
+    void Update()
+    {
+        // If not focused, update color to reflect Goo changes
+        if (Manager.FocusManager.Instance.GetFocus() != this)
+        {
+             spriteRenderer.color = GetBaseColor();
+        }
+    }
 #endregion
 
 /*********************************
@@ -66,7 +76,7 @@ AWAKE / START / UPDATE / INITIALIZE
     {
         if (spriteRenderer != null)
         {
-            spriteRenderer.color = isFocusedHere ? Manager.FocusManager.Instance.GetColorWhenHighlighted(positionColor) : positionColor;
+            spriteRenderer.color = isFocusedHere ? Manager.FocusManager.Instance.GetColorWhenHighlighted(GetBaseColor()) : GetBaseColor();
         }
     }
 #endregion
@@ -80,6 +90,17 @@ AWAKE / START / UPDATE / INITIALIZE
     public bool IsOccupied()
     {
         return occupiedPiece != null;
+    }
+
+    public Color GetBaseColor()
+    {
+        Color baseCol = new Color(0.5f, 0.5f, 0.5f, 0.5f);
+        if (gooPile != null && gooPile.HasAny())
+        {
+             Color tint = gooPile.GetTintColor();
+             return Color.Lerp(baseCol, tint, tint.a);
+        }
+        return baseCol;
     }
 
   // Get the current object in the position
@@ -107,6 +128,16 @@ AWAKE / START / UPDATE / INITIALIZE
         piece.transform.SetParent(transform);
         // Snap the piece to this Position, in data
         occupiedPiece.SetLocation(this);
+
+        // Goo Interaction
+        // 1. Shedding: Piece -> Position
+        this.gooPile.Add(piece.residue.SplitHalf());
+        
+        // 2. Pickup: Position -> Piece
+        piece.residue.Add(this.gooPile.SplitHalf());
+        
+        // Update visuals
+        piece.UpdateColorByType();
     }
 
     // Remove internal data of PlayerPiece on this Position
