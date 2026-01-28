@@ -33,6 +33,8 @@ public class PlayerPiece : MonoBehaviour, Manager.FocusManager.IHighlightable
 {
     private Position location; // Position this piece is sitting on
 
+    public GooData residue = new GooData();
+
     [SerializeField] private int health = 1; // hp
     [SerializeField] private int attack = 1; // atk damage value
 
@@ -169,6 +171,14 @@ AWAKE / START / UPDATE / INITIALIZE
                     pieceColor = Color.white;
                     break;
             }
+
+            // Apply Residue Tint
+            if (residue != null && residue.HasAny())
+            {
+                Color tint = residue.GetTintColor();
+                pieceColor = Color.Lerp(pieceColor, tint, tint.a);
+            }
+
             // Now actually set the color, visually
             spriteRenderer.color = pieceColor;
 
@@ -211,13 +221,41 @@ AWAKE / START / UPDATE / INITIALIZE
     // Getter for atk damage value
     public int GetAttack()
     {
-        return attack;
+        return attack + Mathf.RoundToInt(residue.inspire);
     }
 
     // Take damage to hp by parameter 'dmg' amount
     public void TakeDamage(int dmg)
     {
-       ChangeStats(-dmg, 0);
+       // Apply Armor (reduce damage)
+       int armorRed = Mathf.RoundToInt(residue.armor);
+       int damageToTake = Mathf.Max(0, dmg - armorRed);
+
+       if (damageToTake > 0)
+       {
+           // Apply Salve (Temporary HP)
+           int salveVal = Mathf.RoundToInt(residue.salve);
+           if (salveVal > 0)
+           {
+               if (salveVal >= damageToTake)
+               {
+                   residue.salve -= damageToTake;
+                   damageToTake = 0;
+               }
+               else
+               {
+                   damageToTake -= salveVal;
+                   residue.salve = 0;
+               }
+               residue.CheckThresholds();
+           }
+       }
+       
+       if (damageToTake > 0)
+       {
+           ChangeStats(-damageToTake, 0);
+       }
+       UpdateColorByType();
     }
 
     // Helper for checking if this piece is alive according to hp value

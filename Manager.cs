@@ -473,6 +473,30 @@ How it works:
                 // Always create 1-way connection, check for upgrade to 2-way
                 Manager.Instance.Board.CreateConnection(s, t, false); // Always 1-way initially
             }
+            else if (src is PlayerPiece p && tgt is Position t)
+            {
+                // Goo Creation
+                GooData newGoo = new GooData();
+                float amount = 10f;
+                bool madeGoo = true;
+
+                switch (p.GetPieceType())
+                {
+                    case PlayerPieceType.Warrior: newGoo.armor = amount; break;
+                    case PlayerPieceType.Healer: newGoo.salve = amount; break;
+                    case PlayerPieceType.Buffer: newGoo.inspire = amount; break;
+                    default: 
+                        madeGoo = false;
+                        Debug.Log("This class cannot create goo!");
+                        break;
+                }
+
+                if (madeGoo)
+                {
+                    t.gooPile.Add(newGoo);
+                    Debug.Log($"Created Goo from {p.name} on {t.name}");
+                }
+            }
             else
             {
                 Debug.Log($"Magenta action: {src.GetType().Name} -> {tgt.GetType().Name} (not yet implemented)");
