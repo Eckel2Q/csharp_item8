@@ -1,0 +1,10 @@
+.git
+.gitignore
+__MACOSX
+.DS_Store
+*.swp
+*.swo
+.idea
+.vscode
+build_docker.sh
+run_docker.sh
